@@ -3027,7 +3027,7 @@ function mpOwner(e,P){let best=null,bd=1e9,cd=1e9,md=1e9;for(const[u,x,z,dn]of P
   if(e._ow&&cd<1e9&&cd<bd+2.5)return e._ow;const nw=best||MP.uid;if(nw!==e._ow){e._lf=0;e._gt=null}e._ow=nw;return e._ow}
 function mpSplit(w){if(!MPE[w])return null;const P=mpPeersHere();if(!P.length)return null;P.push([MP.uid,me.x,me.z,false]);const L=MPE[w](),o={};for(const k in L)o[k]=L[k].filter(e=>e&&e.x!=null&&mpOwner(e,P)===MP.uid);return o}
 const r3=v=>Math.round(v*1000)/1000;
-function mpESer(e){const f={};for(const k in e){if(k[0]==='_'||MPSKIP.has(k))continue;const v=e[k],t=typeof v;if(t==='number'){if(isFinite(v))f[k]=r3(v)}else if(t==='string'||t==='boolean')f[k]=v}const g=e.g;return g?[f,[r3(g.position.x),r3(g.position.y),r3(g.position.z),r3(g.rotation.x),r3(g.rotation.y),r3(g.rotation.z),g.visible?1:0]]:[f,0]}
+function mpESer(e){const f={};for(const k in e){if(k[0]==='_'||MPSKIP.has(k))continue;const v=e[k],t=typeof v;if(t==='number'){if(isFinite(v))f[k]=r3(v)}else if(t==='string'||t==='boolean')f[k]=v;else if(Array.isArray(v)&&v.length&&v.length<=40&&v.every(x=>typeof x==='string'||(typeof x==='number'&&isFinite(x))))f[k]='\u0001'+JSON.stringify(v)}const g=e.g;return g?[f,[r3(g.position.x),r3(g.position.y),r3(g.position.z),r3(g.rotation.x),r3(g.rotation.y),r3(g.rotation.z),g.visible?1:0]]:[f,0]}
 function mpLeader(){let best=MP.uid,bj=(MP.players[MP.uid]||{}).join||0;for(const[u]of mpPeersHere()){const j=(MP.players[u]||{}).join||0;if(j<bj||(j===bj&&u<best)){bj=j;best=u}}return best}
 function mpWorldState(){if(world===3)return{an:r3(al.next),bz:ANTL.some(c=>c.st!=='off'&&c.st!=='fake')?1:0,bo:al.bonus?1:0};if(world===4)return{st:rainS.st,t:r3(rainS.t),du:r3(rainS.dur||0),nx:r3(rainS.next||0)};return null}
 function mpEeSend(dt){mpEeT-=dt;if(mpEeT>0)return;mpEeT=.18;if(!mpCoop()||!MP.started)return;const P=mpPeersHere();if(!P.length)return;
@@ -3043,14 +3043,14 @@ function mpEeSend(dt){mpEeT-=dt;if(mpEeT>0)return;mpEeT=.18;if(!mpCoop()||!MP.st
 function mpApplyE(w,dt){if(!MP||!MP.ee||!mpCoop())return;const L=mpLists(w);const now=mpNow();
   for(const u in MP.ee){const v=MP.ee[u];if(!v||v._done||v.w!==w||now-v.t>2500||!v.e||!MP.remote[u])continue;v._done=1;
     for(const key in v.e){const m=/^([a-z]+)(\d+)$/.exec(key);if(!m||!L[m[1]])continue;const e=L[m[1]][+m[2]];if(!e||e._ow===MP.uid&&!(u<MP.uid))continue;e._rt=performance.now();
-      const[f,gt]=v.e[key];if(!e.g){const{x,z,a,...rest}=f;if(x!=null){e._tx=x;if(Math.abs(x-e.x)>3)e.x=x}if(z!=null){e._tz=z;if(Math.abs(z-e.z)>3)e.z=z}if(a!=null)e._ta=a;if('carry' in f||'mood' in f||'kind' in f||'cargo' in f)e.lc=true;Object.assign(e,rest)}else Object.assign(e,f);e._vu=u;e._ow=u;if(gt)e._gt=gt}}
+      const[f,gt]=v.e[key];for(const q in f)if(typeof f[q]==='string'&&f[q][0]==='\u0001')try{f[q]=JSON.parse(f[q].slice(1))}catch(_){delete f[q]}if(!e.g){const{x,z,a,...rest}=f;if(x!=null){e._tx=x;if(Math.abs(x-e.x)>3)e.x=x}if(z!=null){e._tz=z;if(Math.abs(z-e.z)>3)e.z=z}if(a!=null)e._ta=a;if('carry' in f||'mood' in f||'kind' in f||'cargo' in f)e.lc=true;Object.assign(e,rest)}else Object.assign(e,f);e._vu=u;e._ow=u;if(gt)e._gt=gt}}
   const k_=1-Math.exp(-12*dt);
   for(const lk in L)for(const e of L[lk]){if(!e||e._ow===MP.uid)continue;if(!e.g){if(e._tx==null)continue;e.x+=(e._tx-e.x)*k_;e.z+=(e._tz-e.z)*k_;if(e._ta!=null)e.a+=angD(e._ta,e.a)*k_;e.phase=(e.phase||0)+dt*Math.min(e.spd||0,3)*14/(e.s||1);continue}if(!e._gt)continue;const g=e.g,G=e._gt;g.visible=!!G[6];
     g.position.x+=(G[0]-g.position.x)*k_;g.position.y+=(G[1]-g.position.y)*k_;g.position.z+=(G[2]-g.position.z)*k_;g.rotation.x+=(G[3]-g.rotation.x)*k_;g.rotation.y+=angD(G[4],g.rotation.y)*k_;g.rotation.z+=(G[5]-g.rotation.z)*k_}}
 function mpApplyWS(u,v){if(!mpCoop()||!v||!v.ws||v.w!==world||mpLeader()!==u||u===MP.uid)return;const ws=v.ws;
   if(world===3){const mine=ANTL.some(c=>c.st!=='off'&&c.st!=='fake');if(!ws.bz&&!mine){al.next=ws.an;al.bonus=!!ws.bo}}
   else if(world===4){if(rainS.st!==ws.st||Math.abs(rainS.t-ws.t)>1){rainS.st=ws.st;rainS.t=ws.t}rainS.dur=ws.du;rainS.next=ws.nx}}
-const APPVER='1.11.3',APPDATE='2026.12.21';
+const APPVER='1.11.4',APPDATE='2026.12.21';
 function mpSeeded(n,fn){const r0=Math.random;Math.random=mpRng(90210+n*7919);try{return fn()}finally{Math.random=r0}}
 function mpRng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function mpBegin(){const m=MP.meta;if(!MP.snap)MP.snap={flw:FLW,inv:INV.slice(),held:held&&held.t&&ITEM[held.t]?held.t:null,tp:thirdP};MP.started=true;MP.ended=false;MP.score=0;MP.tagEndSent=0;MP.loneSent=0;MP.loneT=0;MP.taken={};MP.claiming={};
@@ -3981,7 +3981,7 @@ function updAnts(dt,T){
     let tx=a.x,tz=a.z,maxS=0;
     if(a.kind==='room'&&a.route){if(a.wait>0)a.wait-=dt;else{const p=a.route[a.ri];tx=p[0];tz=p[1];maxS=.62*a.s;if(Math.hypot(tx-a.x,tz-a.z)<.35){if(p[2]!=null&&a.carry!==p[2]){a.carry=p[2];a.lc=true}a.ri=(a.ri+1)%a.route.length;a.wait=p[3]||rnd(1.5,4)}}}
     else if(a.kind==='room'){if(a.wait>0){a.wait-=dt}else{if(a.tx==null||Math.hypot(a.tx-a.x,a.tz-a.z)<.3){[a.tx,a.tz]=spotIn(a.home[0],a.home[1],a.home[2]);a.wait=rnd(1,5)}tx=a.tx;tz=a.tz;maxS=.55*a.s}}
-    else if(a.kind==='travel'){if(a.wait>0){a.wait-=dt;if(a.wait<=0)newTrip(a)}else{const nm=a.path[a.pi],[nx,nz]=NAV[nm],pm=a.path[a.pi-1],[px,pz]=NAV[pm],L=Math.hypot(nx-px,nz-pz)||1;
+    else if(a.kind==='travel'){if(a.wait<=0&&(!a.path||!NAV[a.path[a.pi]]||!NAV[a.path[a.pi-1]])){a.wait=0;newTrip(a);if(!a.path||!NAV[a.path[a.pi]]||!NAV[a.path[a.pi-1]]){a.wait=1;continue}}if(a.wait>0){a.wait-=dt;if(a.wait<=0)newTrip(a)}else{const nm=a.path[a.pi],[nx,nz]=NAV[nm],pm=a.path[a.pi-1],[px,pz]=NAV[pm],L=Math.hypot(nx-px,nz-pz)||1;
         const ln=PLAZA.has(nm)&&PLAZA.has(pm)?a.lane:a.lane2;tx=nx+(-(nz-pz)/L)*ln;tz=nz+((nx-px)/L)*ln;if(a.job&&a.pi===a.path.length-1&&ROOMS[nm]){const o=JOBOFF[a.cargo]||[0,0];tx=nx+o[0]+a.seed%1*.6-.3;tz=nz+o[1]}if(sdf(tx,tz)>-.75){tx=nx+(tx-nx)*.3;tz=nz+(tz-nz)*.3}maxS=a.fast||(a.fast=rnd(.8,1.2));
         if(Math.hypot(tx-a.x,tz-a.z)<.6){a.node=nm;a.pi++;if(a.pi>=a.path.length){a.wait=a.job?rnd(1,2.5):rnd(.5,4);a.tx=null;if(a.job){a.carry=a.node===a.job[0];a.lc=true}}}}}
     else if(a.kind==='trail'){
@@ -4138,7 +4138,7 @@ function loop_0(t){const rdt=(t-last)/1000||0,dt=Math.min(rdt,.05);last=t;const 
   if(me.z<-41.3&&!trans&&!ended)goOutside();
   }else if(world===2)ch2Update(dt,T,sp);else if(world===3)ch3Update(dt,T,sp);else if(world===4)ch4Update(dt,T,sp);else if(world===5)ch5Update(dt,T,sp);else if(world===6)ch6Update(dt,T,sp);else if(world===7)ch7Update(dt,T,sp);else ch8Update(dt,T,sp);
   cutscenes(dt,T);updGlow(dt,T);if(world===1){$('hpbar').style.width=HP/HPMAX*100+'%';$('hpbar').style.background=HP/HPMAX>.6?'#7ad35a':HP/HPMAX>.3?'#ffc94a':'#ff5a3c'}
-  if(MP)try{mpMarkAnts()}catch(e){reportErr(e);MP_NOWN=false;for(const a of ants)a._nown=false}updAnts(dt,T);if(MP)try{mpApplyE(world,dt)}catch(e){reportErr(e)}
+  if(MP)try{mpMarkAnts()}catch(e){reportErr(e);MP_NOWN=false;for(const a of ants)a._nown=false}try{updAnts(dt,T)}catch(e){reportErr(e)}if(MP)try{mpApplyE(world,dt)}catch(e){reportErr(e)}
   // 개미 그리기
   const n=ants.length;for(const k of['abd','pet','tho','head','sh'])AM[k].count=n;for(const k of['eye','mand','ant','brow','glint','earc','cheek'])AM[k].count=n*2;AM.marc.count=AM.mo.count=AM.cSeed.count=AM.cLeaf.count=AM.cDirt.count=AM.cEgg.count=AM.cMush.count=n;AM.carry.count=0;AM.leg.count=n*12;AM.foot.count=n*6;AM.atip.count=n*2;
   const tp=thirdP&&me.started&&!ended&&(ctrl||rebelT>=0||rideT>=0||warT>=0||(world===7&&mtSt==='hole')||(world===8&&parT>=0));
