@@ -3049,7 +3049,7 @@ function mpApplyE(w,dt){if(!MP||!MP.ee||!mpCoop())return;const L=mpLists(w);cons
 function mpApplyWS(u,v){if(!mpCoop()||!v||!v.ws||v.w!==world||mpLeader()!==u||u===MP.uid)return;const ws=v.ws;
   if(world===3){const mine=ANTL.some(c=>c.st!=='off'&&c.st!=='fake');if(!ws.bz&&!mine){al.next=ws.an;al.bonus=!!ws.bo}}
   else if(world===4){if(rainS.st!==ws.st||Math.abs(rainS.t-ws.t)>1){rainS.st=ws.st;rainS.t=ws.t}rainS.dur=ws.du;rainS.next=ws.nx}}
-const APPVER='1.11.1',APPDATE='2026.12.21';
+const APPVER='1.11.2',APPDATE='2026.12.21';
 function mpSeeded(n,fn){const r0=Math.random;Math.random=mpRng(90210+n*7919);try{return fn()}finally{Math.random=r0}}
 function mpRng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function mpBegin(){const m=MP.meta;if(!MP.snap)MP.snap={flw:FLW,inv:INV.slice(),held:held&&held.t&&ITEM[held.t]?held.t:null,tp:thirdP};MP.started=true;MP.ended=false;MP.score=0;MP.tagEndSent=0;MP.loneSent=0;MP.loneT=0;MP.taken={};MP.claiming={};
@@ -4081,6 +4081,8 @@ function loop(t){requestAnimationFrame(loop);const rdt=(t-last)/1000||0,dt=Math.
   if(keys.arrowleft)tYaw+=dt*1.8;if(keys.arrowright)tYaw-=dt*1.8;
   let mag=Math.min(1,Math.hypot(fx,sx));if(kb)mag=keys.shift?1:.6;
   if(mag<.08||!me.started||!ctrl){fx=sx=0;mag=0}else{const l=Math.hypot(fx,sx)||1;fx/=l;sx/=l}inMag=mag;
+  // 3인칭: 카메라가 개미 앞에서 뒤돌아보므로, 화면 기준 방향으로 움직이도록 뒤집음
+  if(thirdP&&me.started&&!ended){fx=-fx;sx=-sx}
   const run=mag>.72,maxS=(run?1.15+(mag-.72)/.28*1.35:1.15*mag/.72)*spdMul*mpSpd;
   joy.classList.toggle('run',run);$('gait').textContent=mag===0?'':run?'달리기':'살금살금';
   const txv=(-Math.sin(me.yaw)*fx+Math.cos(me.yaw)*sx)*maxS,tzv=(-Math.cos(me.yaw)*fx-Math.sin(me.yaw)*sx)*maxS,k=mag>0?5:7;

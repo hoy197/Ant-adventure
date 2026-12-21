@@ -1,6 +1,6 @@
 // 개미 모험 오프라인 지원: 한 번 열면 인터넷 없이도 실행돼요. (멀티플레이는 인터넷이 필요해요)
 // 게임을 고친 뒤 올릴 때는 아래 버전 숫자를 하나 올려 주세요. (예: ant-v3)
-const V = 'ant-v13';
+const V = 'ant-v14';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 // 한 번 받으면 바뀌지 않는 파일들(3D 프로그램, 글꼴, 멀티플레이 프로그램)만 저장해서 써요.
 const STATIC_HOSTS = ['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'www.gstatic.com'];
