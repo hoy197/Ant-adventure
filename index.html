@@ -1911,7 +1911,7 @@ Object.assign(MCOL,{umbrella:[.9,.4,.45],honey:[1,.72,.18],rope:[.78,.62,.42],ho
 const eul=s=>{const c=s.charCodeAt(s.length-1)-0xAC00;return s+(c>=0&&c%28===0?'를':'을')};
 let FLW=0,INV=[],LOOSE=[],LEASH=null,TIES=[],HELP=[],panelOn='',flwT=0;
 try{const d=JSON.parse(localStorage.getItem('antInv')||'{}');FLW=d.f||0;INV=(d.inv||[]).filter(t=>ITEM[t]).slice(0,5)}catch(e){}
-function saveInv(){if(!NOSAVE)try{localStorage.setItem('antInv',JSON.stringify({f:FLW,inv:INV}))}catch(e){}hudFlw()}
+function saveInv(){if(!NOSAVE&&!(MP&&MP.started))try{localStorage.setItem('antInv',JSON.stringify({f:FLW,inv:INV}))}catch(e){}hudFlw()}
 function hudFlw(){$('flwN').textContent=FLW;$('bagN').textContent=INV.length||'';$('bagN').hidden=!INV.length}
 const SHOP=[['honey',10,'달콤한 음식이다. 체력을 10 회복한다.'],['glow',20,'밝게 빛난다. 땅거미를 쫓아낼 수 있다.'],['rope',30,'벌레를 잠시 묶거나, 친한 벌레 한 마리를 데리고 다닐 수 있다. (1회용)'],['horn',30,'개미들을 불러 무당벌레·메뚜기는 쫓아내고, 위험한 벌레는 잠시 붙잡아 둔다. (1회용)'],['bomb',50,'주변의 벌레를 한꺼번에 20초 동안 기절시킨다. 친한 벌레도 당하니 조심! (1회용)'],['umbrella',30,'들고 있으면 연못가에서 빗방울을 맞지 않는다.']];
 function ICON(t,s=40){const b=`<svg width="${s}" height="${s}" viewBox="0 0 40 40">`,e='</svg>';
@@ -2992,7 +2992,7 @@ function mpRoomUI(){if(!MP||!MP.meta)return;const m=MP.meta,host=m.host===MP.uid
   $('mpStart').hidden=!host;$('mpStart').disabled=ps.length<2;$('mpStart').textContent=ps.length<2?'친구를 기다리는 중… (2명부터)':'시작하기';
   $('mpNetT').textContent=NET&&NET.kind==='peer'?(host?'📶 간편 연결: 내 기기가 방이에요. 번호를 친구에게 보낸 뒤 바로 이 화면으로 돌아와 켜 두세요.':'📶 간편 연결: 방장 기기와 연결돼 있어요.'):'';
   $('mpWaitT').hidden=host;$('mpWaitT').textContent=m.state==='play'?'게임이 진행 중이에요. 곧 함께해요!':'방장이 시작하기를 기다리는 중…'}
-async function mpStartGame(){if(!MP||MP.meta.host!==MP.uid)return;const ids=Object.keys(MP.players);if(ids.length<2)return;const up={state:'play',t0:mpNow()+3600,seed:Math.floor(Math.random()*1e9),win:null};
+async function mpStartGame(){if(!MP||MP.meta.host!==MP.uid)return;const ids=Object.keys(MP.players);if(ids.length<2)return;const up={state:'play',t0:mpNow()+3600,seed:Math.floor(Math.random()*1e9),win:null,np:ids.length,dur:MP.meta.mode==='tag'?90000+30000*(ids.length-1):MPDUR};
   if(MP.meta.mode==='tag')up.mantis=ids[Math.floor(Math.random()*ids.length)];await NET.remove(MP.code+'/fl');await NET.remove(MP.code+'/caught');
   const pu={};for(const u of ids){pu[u+'/score']=0;pu[u+'/caught']=false}await NET.update(MP.code+'/players',pu);await NET.update(MP.code+'/meta',up)}
 async function mpLeave(silent){if(!MP)return;const m=MP,net=NET;MP=null;try{const others=Object.keys(m.players||{}).filter(u=>u!==m.uid);if(!others.length)await net.remove(m.code);else{if(m.meta&&m.meta.host===m.uid){const nh=others.sort((a,b)=>(m.players[a].join||0)-(m.players[b].join||0))[0];await net.update(m.code+'/meta',{host:nh})}await net.remove(m.code+'/players/'+m.uid);await net.remove(m.code+'/pos/'+m.uid);await net.remove(m.code+'/ee/'+m.uid);await net.remove(m.code+'/enc/al/'+m.uid);if(m.alock===m.uid)await net.remove(m.code+'/enc/alock');if(m.encM&&m.encM.o===m.uid)await net.remove(m.code+'/enc/mantis')}}catch(e){}
@@ -3052,10 +3052,10 @@ function mpApplyE(w,dt){if(!MP||!MP.ee||!mpCoop())return;const L=mpLists(w);cons
 function mpApplyWS(u,v){if(!mpCoop()||!v||!v.ws||v.w!==world||mpLeader()!==u||u===MP.uid)return;const ws=v.ws;
   if(world===3){const mine=ANTL.some(c=>c.st!=='off'&&c.st!=='fake');if(!ws.bz&&!mine){al.next=ws.an;al.bonus=!!ws.bo}}
   else if(world===4){if(rainS.st!==ws.st||Math.abs(rainS.t-ws.t)>1){rainS.st=ws.st;rainS.t=ws.t}rainS.dur=ws.du;rainS.next=ws.nx}}
-const APPVER='1.12.1',APPDATE='2026.12.21';
+const APPVER='1.13.1',APPDATE='2026.12.21';
 function mpSeeded(n,fn){const r0=Math.random;Math.random=mpRng(90210+n*7919);try{return fn()}finally{Math.random=r0}}
 function mpRng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function mpBegin(){const m=MP.meta;if(!MP.snap)MP.snap={flw:FLW,inv:INV.slice(),held:held&&held.t&&ITEM[held.t]?held.t:null,tp:thirdP};MP.started=true;MP.ended=false;MP.score=0;MP.beginAt=performance.now();for(const u in MP.remote){const r_=MP.remote[u];r_.buf=[];r_.x=r_.z=null}MP.tagEndSent=0;MP.loneSent=0;MP.loneT=0;MP.taken={};MP.claiming={};
+function mpBegin(){const m=MP.meta;if(!MP.snap)MP.snap={flw:FLW,inv:INV.slice(),held:held&&held.t&&ITEM[held.t]?held.t:null,tp:thirdP};mpDirty=true;MP.started=true;MP.ended=false;MP.score=0;MP.beginAt=performance.now();for(const u in MP.remote){const r_=MP.remote[u];r_.buf=[];r_.x=r_.z=null}MP.tagEndSent=0;MP.loneSent=0;MP.loneT=0;MP.taken={};MP.claiming={};
   $('mpRes').classList.remove('on');closeMenu();lobbyHide();$('lbMpP').hidden=true;me.started=true;intro.classList.add('hide');initAudio();setMuted(muted);$('end').className='ov';ended=false;fxClean();
   FLW=0;INV=[];hudFlw();setHeld(null);if(m.mode==='coop'){mpPickResetAll();MP.pkPend={};Promise.resolve(NET.get(MP.code+'/pk')).then(pk=>{if(MP&&pk)for(const k in pk)mpPickApply(k,pk[k])}).catch(()=>{});Promise.resolve(NET.get(MP.code+'/ls')).then(ls=>{if(MP&&ls)for(const k in ls)mpLooseAdd(k,ls[k])}).catch(()=>{})}mpSpd=1;mpCamK=1;mpHideMe=false;mpEyeY=0;meAnt.col=(MPCOL[mpCol]||MPCOL[0]).slice();meAnt.lc=true;MP.ee={};
   if(m.mode==='coop'){warpTo('1a');say(`<b>함께 모험</b> · 1챕터<br>친구들과 함께 돌아다녀요! 😊 버튼으로 인사해요.`,4)}
@@ -3139,12 +3139,13 @@ let MPFL=null;
 function mpFlowers(){if(MPFL){MPFL.g.parent&&MPFL.g.parent.remove(MPFL.g)}const R=mpRng(MP.meta.seed),g=new THREE.Group(),list=[];
   const pet=new THREE.SphereGeometry(1,10,8),cen=new THREE.SphereGeometry(1,10,8),stem=new THREE.CylinderGeometry(.03,.04,1,6),cols=[0xff7aa8,0xffd23a,0xb07aff,0x7ac8ff,0xff8a4a,0xffffff],cm=new THREE.MeshStandardMaterial({color:0xffd23a,emissive:0x664400,emissiveIntensity:.5}),sm=new THREE.MeshStandardMaterial({color:0x4a9a32});
   const gt=glowTex('rgba(255,250,210,1)','rgba(255,230,150,0)');
-  for(let i=0;i<60;i++){let x=0,z=0;for(let n=0;n<40;n++){x=(R()*2-1)*30;z=-60+R()*66;if(bnd8(x,z)<-2.5&&HILL8.every(([hx,hz,r])=>Math.hypot(x-hx,z-hz)>r*1.3))break}
+  const np=Math.max(2,MP.meta.np||Object.keys(MP.players).length),NF=30+15*np,N0=12*np,gap=Math.max(.8,((MP.meta.dur||MPDUR)/1000-12)/Math.max(1,NF-N0));
+  for(let i=0;i<NF;i++){let x=0,z=0;for(let n=0;n<40;n++){x=(R()*2-1)*30;z=-60+R()*66;if(bnd8(x,z)<-2.5&&HILL8.every(([hx,hz,r])=>Math.hypot(x-hx,z-hz)>r*1.3))break}
     const f=new THREE.Group(),pm=new THREE.MeshStandardMaterial({color:cols[i%cols.length],emissive:cols[i%cols.length],emissiveIntensity:.25});
     for(let k=0;k<6;k++){const p=new THREE.Mesh(pet,pm),an=k/6*Math.PI*2;p.position.set(Math.cos(an)*.16,0,Math.sin(an)*.16);p.scale.set(.13,.05,.09);p.rotation.y=-an;f.add(p)}
     const c=new THREE.Mesh(cen,cm);c.scale.setScalar(.08);f.add(c);const st=new THREE.Mesh(stem,sm);st.position.y=-.32;st.scale.y=.64;f.add(st);
     const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:gt,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));gl.scale.setScalar(1.1);f.add(gl);
-    f.position.set(x,base(x,z)+.65,z);f.visible=false;g.add(f);list.push({x,z,f,at:i<24?0:(i-24)*2.4,gone:false,pop:0})}
+    f.position.set(x,base(x,z)+.65,z);f.visible=false;g.add(f);list.push({x,z,f,at:i<N0?0:(i-N0)*gap,gone:false,pop:0})}
   scene.add(g);MPFL={g,list}}
 function mpFlowerTick(dt,T){if(!MPFL)return;const el=(mpNow()-MP.meta.t0)/1000;for(let i=0;i<MPFL.list.length;i++){const f=MPFL.list[i];if(f.gone){if(f.pop>0){f.pop-=dt;f.f.scale.setScalar(1+(.35-f.pop)*3);f.f.position.y+=dt*2;if(f.pop<=0)f.f.visible=false}continue}
     const on=el>=f.at;if(on&&!f.f.visible){f.f.visible=true;f.f.scale.setScalar(.01)}if(!on)continue;const s=Math.min(1,f.f.scale.x+dt*3);f.f.scale.setScalar(s);f.f.rotation.y+=dt*.8;f.f.position.y=base(f.x,f.z)+.65+Math.sin(T*2+i)*.06;
@@ -3271,9 +3272,9 @@ function mpCoopEvent(v){const p=MP.players[v.u],nm=p?cleanName(p.name):'친구';
   if(v.k==='down'){if(v.u===MP.uid)return;const B=mpLast(v.u),here=B&&B.w===world;mpBanner(`🆘 <b>${nm}</b>가 ${DOWNLBL[v.kind]||'벌레'}에게 잡혔어요!`+(here?' 가서 구해 주세요!':' (다른 곳에 있어요)'),here?6:4);if(AC){const t=AC.currentTime;tone('square',660,440,t,.06,.01,.3)}}
   else if(v.k==='rescue'){if(v.v===MP.uid)mpRescued(v.u);else{const q=MP.players[v.v];toast(`🙌 ${nm}가 ${q?cleanName(q.name):'친구'}를 구했어요!`)}}
   else if(v.k==='lost'){if(v.u!==MP.uid)toast(`😢 ${nm}가 ${DOWNLBL[v.kind]||'벌레'}에게 잡혀 갔어요…`)}
-  else if(v.k==='end'){if(v.u===MP.uid)return;const e=ENDINGS.find(x=>x.id===v.id);if(!e)return;const neu=unlock(v.id);STATS.seen[v.id]=(STATS.seen[v.id]||0)+1;putStats();
+  else if(v.k==='end'){if(v.u===MP.uid)return;const e=ENDINGS.find(x=>x.id===v.id);if(!e)return;const neu=false;
     if(ended||mpDown||REPLAY||!RPL[v.id]){toast(`🎬 ${nm}: 「${e.title}」 엔딩`+(neu?' · 새 엔딩!':''));return}
-    mpBanner(`🎬 <b>${nm}</b>가 「${escH(e.title)}」 엔딩을 봤어요! 함께 봐요`+(neu?'<br>새 엔딩 발견!':''),2);setTimeout(()=>{if(!MP||ended||mpDown||REPLAY||!mpCoop())return;if(MP.skipDone&&MP.skipDone[v.key])return;startReplay(v.id);if(REPLAY)REPLAY.mpKey=v.key},1600)}}
+    mpBanner(`🎬 <b>${nm}</b>가 「${escH(e.title)}」 엔딩을 봤어요!`,2.5)}}
 function escH(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 let mpBanT=0;function mpBanner(html,sec){$('mpBan').innerHTML=html;$('mpBan').classList.add('on');mpBanT=sec}
 function mpCoopUI(dt){mpSkipUI();if(mpBanT>0){mpBanT-=dt;if(mpBanT<=0)$('mpBan').classList.remove('on')}if(mpEndOffer&&(performance.now()>mpEndOffer.until||ended||mpDown)){mpEndOffer=null;$('mpEndB').classList.remove('on')}}
@@ -3857,9 +3858,10 @@ if(SLOT&&!SLOTS.some(v=>v.id===SLOT))SLOT=null;
 function putSlots(){if(NOSAVE)return;try{localStorage.setItem('antSlots',JSON.stringify(SLOTS));localStorage.setItem('antSlotCur',SLOT||'')}catch(e){}}
 function curSave(){return{w:world,x:+me.x.toFixed(2),z:+me.z.toFixed(2),yaw:+me.yaw.toFixed(3),h:held&&held.t&&ITEM[held.t]?held.t:null,esc:world===7&&mtSt==='free',zn:zoneName||'',t:Date.now(),flw:FLW,inv:INV.slice()}}
 function canSave(force){return!(MP&&MP.started)&&!REPLAY&&me.started&&!ended&&!trans&&(force||(ctrl&&!lobbyOn&&!paused))&&!(world===7&&mtSt!=='idle'&&mtSt!=='free')&&!(world===8&&parT>=0)&&!(world===6&&(bcT>=0||signT>=0))&&rebelT<0&&rideT<0&&warT<0}
-function saveGame(force){if(NOSAVE||MP||!SLOT||!canSave(force))return;const v=SLOTS.find(v=>v.id===SLOT);if(!v)return;Object.assign(v,curSave());v.fresh=false;putSlots()}
-function newSlot(){const used=SLOTS.map(v=>v.n);let n=1;while(used.includes(n))n++;const id='s'+Date.now();SLOTS.push({id,n,t:Date.now(),w:1,x:START.x,z:START.z,yaw:START.yaw,h:null,esc:false,zn:'',flw:0,inv:[],fresh:true});SLOT=id;putSlots()}
-function resumeGame(sv){lobbyHide();me.started=true;intro.classList.add('hide');$('end').className='ov';const w=sv.w;
+let mpDirty=false;
+function saveGame(force){if(NOSAVE||MP||mpDirty||!SLOT||!canSave(force))return;const v=SLOTS.find(v=>v.id===SLOT);if(!v)return;Object.assign(v,curSave());v.fresh=false;putSlots()}
+function newSlot(){mpDirty=false;const used=SLOTS.map(v=>v.n);let n=1;while(used.includes(n))n++;const id='s'+Date.now();SLOTS.push({id,n,t:Date.now(),w:1,x:START.x,z:START.z,yaw:START.yaw,h:null,esc:false,zn:'',flw:0,inv:[],fresh:true});SLOT=id;putSlots()}
+function resumeGame(sv){mpDirty=false;lobbyHide();me.started=true;intro.classList.add('hide');$('end').className='ov';const w=sv.w;
   if(w===1){warpTo('1a');respawn(sv.x,sv.z,sv.yaw)}else{warpTo(w===8?'8a':w===6?(sv.z<BZ-3?'6c':'6a'):w+'a');me.x=sv.x;me.z=sv.z;me.yaw=tYaw=sv.yaw;me.pitch=tPitch=-.03;vx=vz=0}
   if(w===7&&sv.esc&&MT){mtSt='free';MT.g.visible=false;mtAudio(0)}
   if(sv.h&&ITEM[sv.h]&&!held)setHeld({t:sv.h});if(!MP)setTimeout(()=>say('마지막으로 저장된 곳에서 이어서 시작해요.',2.6),700)}
@@ -3894,7 +3896,7 @@ $('lbEnd').onclick=e=>{e.stopPropagation();openMenu(true)};$('lbSet').onclick=e=
 $('lobby').addEventListener('pointerdown',e=>e.stopPropagation());
 lobbyRefresh();
 $('mLobby').onclick=()=>{if(MP){closeMenu();mpLeave();return}saveGame(true);showLobby(true);toast('저장했어요!')};$('mRestart').onclick=()=>askYN('지금 하고 있는 모험을<br><b>처음부터</b> 다시 시작할까요?<small>이 모험의 진행, 꽃, 보관함이 모두 처음으로 돌아가요.</small>','처음부터',()=>{$('end').className='ov';closeMenu();newGame();me.started=true;setTimeout(()=>saveGame(true),300)});
-function newGame(){FLW=0;INV=[];saveInv();setHeld(null);for(const l of LOOSE)l.m.parent&&l.m.parent.remove(l.m);LOOSE=[];toolReset();respawn(START.x,START.z,START.yaw)}
+function newGame(){mpDirty=false;FLW=0;INV=[];saveInv();setHeld(null);for(const l of LOOSE)l.m.parent&&l.m.parent.remove(l.m);LOOSE=[];toolReset();respawn(START.x,START.z,START.yaw)}
 function ending(kind,small,title,text,btns,id){$('eA').innerHTML=id?art(id):'';if(REPLAY){small='엔딩 다시 보기 · '+small;btns=[['돌아가기',()=>endReplay()]]}else if(MP&&MP.started){if(id){unlock(id);const key=MP.uid+'_'+Date.now();NET.set(MP.code+'/skip',{key,by:MP.uid,id,t:mpNow()});NET.push(MP.code+'/ev',{u:MP.uid,k:'end',id,key,t:mpNow()})}small='함께 모험 · '+small;const ch=MP.meta.ch;btns=(MP.meta.host===MP.uid?[['모두 방으로 돌아가기',()=>{$('end').className='ov';ended=false;mpAgain()},1]]:[]).concat([['다시 일어나기',()=>{$('end').className='ov';ended=false;fxClean();warpTo('1a')}],['방 나가기',()=>{$('end').className='ov';ended=false;mpLeave()},1]])}else{if(id){STATS.ends++;STATS.seen[id]=(STATS.seen[id]||0)+1;if(kind==='bad')STATS.bad++;logRec(`${kind==='bad'?'💀':kind==='good'?'🌈':'⭐'} 엔딩 「${title}」${slotName()}`)}if(id&&unlock(id))small+=' · 새 엔딩 발견!';btns=btns.concat([['엔딩 목록',()=>{$('end').className='ov on '+kind;openMenu(true)},1]])}ended=true;ctrl=false;const e=$('end');e.className='ov on '+kind;$('eS').textContent=small;$('eT').textContent=title;$('eP').textContent=text;const bx=$('eB');bx.innerHTML='';
   btns.forEach(([l,f,alt])=>{const b=document.createElement('button');b.textContent=l;if(alt)b.className='alt';b.onclick=ev=>{ev.stopPropagation();e.className='ov';f()};bx.appendChild(b)})}
 let REPLAY=null;
