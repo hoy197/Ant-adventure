@@ -93,6 +93,7 @@ button{font:inherit}
 #emoP button{font:inherit;border:0;border-radius:12px;background:#fff6e6;color:#4a2610;padding:8px 4px;font-size:17px;cursor:pointer}#emoP button:nth-child(-n+6){font-size:24px;padding:4px}
 #mpCd{position:fixed;inset:0;z-index:6;display:none;place-items:center;font-size:120px;color:#ffd84a;text-shadow:0 6px 0 #6a3410,0 10px 30px #000;pointer-events:none}#mpCd.on{display:grid}
 #mpRes{display:none;z-index:8;background:#0009}#mpRes.on{display:grid}#mpRes h2{font-weight:400;font-size:30px;margin:4px 0 12px;color:#ffd84a}
+#errBox{position:fixed;left:8px;right:8px;bottom:calc(200px + env(safe-area-inset-bottom,0px));z-index:60;background:#300c;color:#fff;font:12px/1.4 monospace;padding:8px 10px;border-radius:10px;white-space:pre-wrap;word-break:break-all;display:none;pointer-events:none}#errBox.on{display:block}
 #verT{position:absolute;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:3;font-size:12px;color:#5a3a1c;background:#fff6dcb0;padding:3px 9px;border-radius:10px;pointer-events:none}.verS{margin:-6px 0 10px;text-align:center;font-size:12.5px;opacity:.7}
 #mpResL{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}.mpr{display:grid;grid-template-columns:48px 1fr auto;gap:8px;background:#ffffff14;border-radius:12px;padding:8px 12px;font-size:17px;text-align:left}.mpr span:last-child{color:#ffd84a}
 #mpResW{font-size:14px;opacity:.8}
@@ -379,7 +380,7 @@ body.qopt #zone,body.qopt #flw,body.qopt #sub,body.qopt #menuBtn,body.qopt #camB
 <div id="ask" class="ov"><div class="pc"><p id="askT"></p><button id="askY">확인</button><button class="alt" id="askN">취소</button></div></div><div id="fps" style="display:none"></div><button id="parSkip">건너뛰기 ▸</button><div id="jsf"></div><div id="jss"></div><div id="jsb"></div>
 <div id="cine"><i></i><i></i></div>
 <div id="lookhint">화면을 끌어서 둘러보기</div>
-<div id="lobby" class="ov"><div id="verT"></div>
+<div id="errBox"></div><div id="lobby" class="ov"><div id="verT"></div>
   <svg class="lbg" viewBox="0 0 400 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <defs><radialGradient id="lbSun" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff6c8"/><stop offset=".4" stop-color="#ffd77a" stop-opacity=".8"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
     <linearGradient id="lbHill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6a3a"/><stop offset="1" stop-color="#5a3a1c"/></linearGradient></defs>
@@ -3049,7 +3050,7 @@ function mpApplyE(w,dt){if(!MP||!MP.ee||!mpCoop())return;const L=mpLists(w);cons
 function mpApplyWS(u,v){if(!mpCoop()||!v||!v.ws||v.w!==world||mpLeader()!==u||u===MP.uid)return;const ws=v.ws;
   if(world===3){const mine=ANTL.some(c=>c.st!=='off'&&c.st!=='fake');if(!ws.bz&&!mine){al.next=ws.an;al.bonus=!!ws.bo}}
   else if(world===4){if(rainS.st!==ws.st||Math.abs(rainS.t-ws.t)>1){rainS.st=ws.st;rainS.t=ws.t}rainS.dur=ws.du;rainS.next=ws.nx}}
-const APPVER='1.11.2',APPDATE='2026.12.21';
+const APPVER='1.11.3',APPDATE='2026.12.21';
 function mpSeeded(n,fn){const r0=Math.random;Math.random=mpRng(90210+n*7919);try{return fn()}finally{Math.random=r0}}
 function mpRng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function mpBegin(){const m=MP.meta;if(!MP.snap)MP.snap={flw:FLW,inv:INV.slice(),held:held&&held.t&&ITEM[held.t]?held.t:null,tp:thirdP};MP.started=true;MP.ended=false;MP.score=0;MP.tagEndSent=0;MP.loneSent=0;MP.loneT=0;MP.taken={};MP.claiming={};
@@ -3852,7 +3853,7 @@ if(SLOT&&!SLOTS.some(v=>v.id===SLOT))SLOT=null;
 function putSlots(){if(NOSAVE)return;try{localStorage.setItem('antSlots',JSON.stringify(SLOTS));localStorage.setItem('antSlotCur',SLOT||'')}catch(e){}}
 function curSave(){return{w:world,x:+me.x.toFixed(2),z:+me.z.toFixed(2),yaw:+me.yaw.toFixed(3),h:held&&held.t&&ITEM[held.t]?held.t:null,esc:world===7&&mtSt==='free',zn:zoneName||'',t:Date.now(),flw:FLW,inv:INV.slice()}}
 function canSave(force){return!(MP&&MP.started)&&!REPLAY&&me.started&&!ended&&!trans&&(force||(ctrl&&!lobbyOn&&!paused))&&!(world===7&&mtSt!=='idle'&&mtSt!=='free')&&!(world===8&&parT>=0)&&!(world===6&&(bcT>=0||signT>=0))&&rebelT<0&&rideT<0&&warT<0}
-function saveGame(force){if(NOSAVE||!SLOT||!canSave(force))return;const v=SLOTS.find(v=>v.id===SLOT);if(!v)return;Object.assign(v,curSave());v.fresh=false;putSlots()}
+function saveGame(force){if(NOSAVE||MP||!SLOT||!canSave(force))return;const v=SLOTS.find(v=>v.id===SLOT);if(!v)return;Object.assign(v,curSave());v.fresh=false;putSlots()}
 function newSlot(){const used=SLOTS.map(v=>v.n);let n=1;while(used.includes(n))n++;const id='s'+Date.now();SLOTS.push({id,n,t:Date.now(),w:1,x:START.x,z:START.z,yaw:START.yaw,h:null,esc:false,zn:'',flw:0,inv:[],fresh:true});SLOT=id;putSlots()}
 function resumeGame(sv){lobbyHide();me.started=true;intro.classList.add('hide');$('end').className='ov';const w=sv.w;
   if(w===1){warpTo('1a');respawn(sv.x,sv.z,sv.yaw)}else{warpTo(w===8?'8a':w===6?(sv.z<BZ-3?'6c':'6a'):w+'a');me.x=sv.x;me.z=sv.z;me.yaw=tYaw=sv.yaw;me.pitch=tPitch=-.03;vx=vz=0}
@@ -4074,7 +4075,11 @@ function caught_0(){if(dragT>=0||ended)return;bonk();grunt();ctrl=false;dragT=0;
 function storageBlock(x,z){if(alarmOn&&guards.some(g=>g.gs!=='post'))return 1e9;if(guards.filter(g=>g.door).every(g=>g.kind==='dizzy'))return 1e9;let d=1e9;for(const k of['S0','S1','S2']){const r=ROOMS[k];d=Math.min(d,Math.hypot(x-r[0],z-r[1])-r[2]-.3)}return Math.min(d,segD(x,z,16.7,-19.45,17.6,-20)-1)}
 
 let last=0;
-function loop(t){requestAnimationFrame(loop);const rdt=(t-last)/1000||0,dt=Math.min(rdt,.05);last=t;const T=t/1000;if(!ready)return;if(!document.hidden&&rdt<.5)autoQ(rdt);if(document.pointerLockElement&&(!ctrl||paused||lobbyOn||ended))try{document.exitPointerLock()}catch(_){}if(paused||oriBlock){ren.render(scene,cam);return}
+let errShown=0;
+function reportErr(e){console.error(e);if(errShown>2)return;errShown++;try{const st=String(e&&e.stack||'').split('\n').slice(0,3).join(' | ');const b=$('errBox');b.textContent='⚠️ 오류가 났어요. 이 화면을 캡처해서 알려 주세요.\n'+String(e&&e.message||e)+'\n'+st+'\nv'+APPVER+(MP?' · 멀티 '+(MP.meta&&MP.meta.mode)+(MP.meta&&MP.meta.host===MP.uid?' 방장':' 참가'):'');b.classList.add('on');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('on'),15000)}catch(_){}}
+addEventListener('error',e=>reportErr(e.error||e.message));addEventListener('unhandledrejection',e=>reportErr(e.reason));
+function loop(t){requestAnimationFrame(loop);try{loop_0(t)}catch(e){reportErr(e);try{ren.render(scene,cam)}catch(_){}}}
+function loop_0(t){const rdt=(t-last)/1000||0,dt=Math.min(rdt,.05);last=t;const T=t/1000;if(!ready)return;if(!document.hidden&&rdt<.5)autoQ(rdt);if(document.pointerLockElement&&(!ctrl||paused||lobbyOn||ended))try{document.exitPointerLock()}catch(_){}if(paused||oriBlock){ren.render(scene,cam);return}
   // 입력
   let fx=-input.y,sx=input.x;const kb=keys.w||keys.s||keys.a||keys.d||keys.arrowup||keys.arrowdown;
   if(keys.w||keys.arrowup)fx=1;if(keys.s||keys.arrowdown)fx=-1;if(keys.a)sx=-1;if(keys.d)sx=1;
@@ -4133,7 +4138,7 @@ function loop(t){requestAnimationFrame(loop);const rdt=(t-last)/1000||0,dt=Math.
   if(me.z<-41.3&&!trans&&!ended)goOutside();
   }else if(world===2)ch2Update(dt,T,sp);else if(world===3)ch3Update(dt,T,sp);else if(world===4)ch4Update(dt,T,sp);else if(world===5)ch5Update(dt,T,sp);else if(world===6)ch6Update(dt,T,sp);else if(world===7)ch7Update(dt,T,sp);else ch8Update(dt,T,sp);
   cutscenes(dt,T);updGlow(dt,T);if(world===1){$('hpbar').style.width=HP/HPMAX*100+'%';$('hpbar').style.background=HP/HPMAX>.6?'#7ad35a':HP/HPMAX>.3?'#ffc94a':'#ff5a3c'}
-  if(MP)mpMarkAnts();updAnts(dt,T);if(MP)mpApplyE(world,dt);
+  if(MP)try{mpMarkAnts()}catch(e){reportErr(e);MP_NOWN=false;for(const a of ants)a._nown=false}updAnts(dt,T);if(MP)try{mpApplyE(world,dt)}catch(e){reportErr(e)}
   // 개미 그리기
   const n=ants.length;for(const k of['abd','pet','tho','head','sh'])AM[k].count=n;for(const k of['eye','mand','ant','brow','glint','earc','cheek'])AM[k].count=n*2;AM.marc.count=AM.mo.count=AM.cSeed.count=AM.cLeaf.count=AM.cDirt.count=AM.cEgg.count=AM.cMush.count=n;AM.carry.count=0;AM.leg.count=n*12;AM.foot.count=n*6;AM.atip.count=n*2;
   const tp=thirdP&&me.started&&!ended&&(ctrl||rebelT>=0||rideT>=0||warT>=0||(world===7&&mtSt==='hole')||(world===8&&parT>=0));
@@ -4169,7 +4174,7 @@ function loop(t){requestAnimationFrame(loop);const rdt=(t-last)/1000||0,dt=Math.
   if(subT>0&&(subT-=dt)<=0)subEl.classList.remove('on');
   if(toastT>0&&(toastT-=dt)<=0)toastEl.classList.remove('on');
   if(me.started&&!lobbyOn&&!REPLAY&&!ended){STATS.play+=dt;if(ctrl)STATS.dist+=Math.min(sp,4)*dt}statT+=dt;if(statT>6){statT=0;putStats()}mirT+=dt;if(mirT>20){mirT=0;mirror()}
-  mpUpdate(dt,T);
+  try{mpUpdate(dt,T)}catch(e){reportErr(e)}
   saveT+=dt;if(saveT>4){saveT=0;saveGame()}
   sunFollow();ren.render(scene,cam)}
 
