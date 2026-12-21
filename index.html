@@ -2885,7 +2885,7 @@ function peerNet(){const subs=[];let tree={},cli=null,T='',host=false,me='',pend
   const pub=(tp,m,ret)=>{try{cli&&cli.publish(tp,m==null?'':JSON.stringify(m),{qos:0,retain:!!ret})}catch(e){}};
   const C=m=>pub(T+'/c',m),H=m=>pub(T+'/h',m);
   function hostOp(m,from){let r=true;const S=(p,v)=>{setP(tree,p,v);C({t:'set',p,v,f:me})};
-    if(m.op==='set')S(m.p,m.v);else if(m.op==='update'){for(const k in m.v)S(m.p+'/'+k,m.v[k])}else if(m.op==='remove')S(m.p,null);
+    if(m.op==='set')S(m.p,m.v);else if(m.op==='update'){for(const k in m.v)setP(tree,m.p+'/'+k,m.v[k]);C({t:'upd',p:m.p,v:m.v,f:me})}else if(m.op==='remove')S(m.p,null);
     else if(m.op==='push'){const k='k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);S(m.p+'/'+k,m.v);r=k}
     else if(m.op==='claim'){if(getP(tree,m.p)!=null)r=false;else S(m.p,m.v)}
     else if(m.op==='disc'){const c=clients[from||me]||(clients[from||me]={seen:Date.now(),disc:[]});c.disc.push(m.p)}
@@ -2898,7 +2898,7 @@ function peerNet(){const subs=[];let tree={},cli=null,T='',host=false,me='',pend
       else if(tp===T+'/c'&&m.t==='set'&&m.f!==me){if(clients[m.f])clients[m.f].seen=Date.now();setP(tree,m.p,m.v);fire(m.p)}return}
     if(tp!==T+'/c')return;if(m.t==='ping'||m.t==='snap'||m.t==='res'||(aliveSeen&&m.f===aliveSeen.id))hostSeen=Date.now();
     if(m.t==='snap'){if(m.to===me&&gotSnap){tree=m.tree||{};mpOff=m.now-Date.now();fire();gotSnap()}}
-    else if(m.t==='set'){if(m.f===me)return;setP(tree,m.p,m.v);fire(m.p)}
+    else if(m.t==='set'){if(m.f===me)return;setP(tree,m.p,m.v);fire(m.p)}else if(m.t==='upd'){if(m.f===me)return;for(const k in m.v)setP(tree,m.p+'/'+k,m.v[k]);fire(m.p)}
     else if(m.t==='res'){if(m.to!==me)return;const f=pend[m.id];if(f){delete pend[m.id];f(m.r)}}
     else if(m.t==='ping')mpOff=m.now-Date.now();else if(m.t==='bye'){tree={};fire()}}
   function connect(url){return new Promise(res=>{let done=false;const c=mqtt.connect(url,{clientId:'ant_'+me.replace(/[^a-z0-9]/gi,'')+Math.random().toString(36).slice(2,6),clean:true,reconnectPeriod:2000,connectTimeout:6000,keepalive:20});
@@ -3019,7 +3019,9 @@ const MPE={2:()=>({sp:spiders,hp:hoppers,ld:ladies,cr:creatures}),4:()=>({st:str
 let mpEeT=0;
 const MPSKIP=new Set(['phase','ltT','lc','talkCD','tm','ph','mt']);
 function mpLists(w){const L=MPE[w]?MPE[w]():{};if(w>=1&&w<=7&&world===w)L.an=ants.filter(a=>a.kind!=='remote');return L}
-function mpMarkAnts(){const on=mpCoop()&&MP.started&&world<=7;const P=on?mpPeersHere():[];if(!P.length){if(MP_NOWN){for(const a of ants)a._nown=false;MP_NOWN=false}return}P.push([MP.uid,me.x,me.z,false]);MP_NOWN=true;for(const a of ants)a._nown=a.kind!=='remote'&&mpOwner(a,P)!==MP.uid}
+// NPC 개미는 그 장소에서 가장 먼저 들어온 사람(리더)의 폰만 움직여요. 주인이 자꾸 바뀌지 않아 가볍고 안전해요.
+function mpMarkAnts(){const on=mpCoop()&&MP.started&&world<=7;const P=on?mpPeersHere():[];if(!P.length){if(MP_NOWN){for(const a of ants){a._nown=false;a._ow=null}MP_NOWN=false}return}MP_NOWN=true;const L=mpLeader(),mine=L===MP.uid;
+  for(const a of ants){if(a.kind==='remote')continue;if(mine){if(a._ow!==MP.uid){a._ow=MP.uid;a._lf=0}a._nown=false}else{a._ow=L;a._nown=true}}}
 let MP_NOWN=false;
 function mpPeersHere(){const out=[];if(!mpCoop())return out;const now=performance.now();for(const u in MP.remote){const r=MP.remote[u],B=mpLast(u);if(!B||!MP.players[u]||B.w!==world||now-B.t>4000)continue;out.push([u,r.x!=null?r.x:B.x,r.z!=null?r.z:B.z,!!B.d])}return out}
 function mpOwner(e,P){let best=null,bd=1e9,cd=1e9,md=1e9;for(const[u,x,z,dn]of P){if(dn)continue;const d=Math.hypot(x-e.x,z-e.z);if(d<bd-1e-3||(Math.abs(d-bd)<=1e-3&&u<best)){bd=d;best=u}if(u===e._ow)cd=d;if(u===MP.uid)md=d}
@@ -3032,35 +3034,35 @@ function mpLeader(){let best=MP.uid,bj=(MP.players[MP.uid]||{}).join||0;for(cons
 function mpWorldState(){if(world===3)return{an:r3(al.next),bz:ANTL.some(c=>c.st!=='off'&&c.st!=='fake')?1:0,bo:al.bonus?1:0};if(world===4)return{st:rainS.st,t:r3(rainS.t),du:r3(rainS.dur||0),nx:r3(rainS.next||0)};return null}
 function mpEeSend(dt){mpEeT-=dt;if(mpEeT>0)return;mpEeT=.18;if(!mpCoop()||!MP.started)return;const P=mpPeersHere();if(!P.length)return;
   const now=performance.now(),o={w:world,t:mpNow(),e:{}};let n=0;
-  {const L=mpLists(world);for(const k in L)L[k].forEach((e,i)=>{if(!e||e._ow!==MP.uid)return;
+  MP.eeTick=(MP.eeTick||0)+1;{const L=mpLists(world);for(const k in L){if(k==='an'&&MP.eeTick%2)continue;const rng=k==='an'?26:45;L[k].forEach((e,i)=>{if(!e||e._ow!==MP.uid)return;
     // 아무 친구와도 멀면 보내지 않음
-    let near=false;for(const[,x,z]of P)if(Math.abs(x-e.x)<45&&Math.abs(z-e.z)<45){near=true;break}if(!near)return;
+    let near=false;for(const[,x,z]of P)if(Math.abs(x-e.x)<rng&&Math.abs(z-e.z)<rng){near=true;break}if(!near)return;
     const[f,g]=mpESer(e),key=!e._lf||now-e._lf>2000;let df=f;
     if(!key&&e._lsf){df={};let c=0;for(const q in f)if(e._lsf[q]!==f[q]){df[q]=f[q];c++}if(!c)df=null}
     const gj=g?g.join(','):'';if(!key&&!df&&gj===e._lsg)return;
-    if(key)e._lf=now;e._lsf=f;e._lsg=gj;o.e[k+i]=[df||{},g];n++})}
+    if(key)e._lf=now;e._lsf=f;e._lsg=gj;o.e[k+i]=[df||{},g];n++})}}
   if(mpLeader()===MP.uid){const ws=mpWorldState();if(ws){o.ws=ws;n++}}if(!n)return;NET.set(MP.code+'/ee/'+MP.uid,o)}
 function mpApplyE(w,dt){if(!MP||!MP.ee||!mpCoop())return;const L=mpLists(w);const now=mpNow();
   for(const u in MP.ee){const v=MP.ee[u];if(!v||v._done||v.w!==w||now-v.t>2500||!v.e||!MP.remote[u])continue;v._done=1;
-    for(const key in v.e){const m=/^([a-z]+)(\d+)$/.exec(key);if(!m||!L[m[1]])continue;const e=L[m[1]][+m[2]];if(!e||e._ow===MP.uid&&!(u<MP.uid))continue;e._rt=performance.now();
-      const[f,gt]=v.e[key];for(const q in f)if(typeof f[q]==='string'&&f[q][0]==='\u0001')try{f[q]=JSON.parse(f[q].slice(1))}catch(_){delete f[q]}if(!e.g){const{x,z,a,...rest}=f;if(x!=null){e._tx=x;if(Math.abs(x-e.x)>3)e.x=x}if(z!=null){e._tz=z;if(Math.abs(z-e.z)>3)e.z=z}if(a!=null)e._ta=a;if('carry' in f||'mood' in f||'kind' in f||'cargo' in f)e.lc=true;Object.assign(e,rest)}else Object.assign(e,f);e._vu=u;e._ow=u;if(gt)e._gt=gt}}
+    for(const key in v.e){const m=/^([a-z]+)(\d+)$/.exec(key);if(!m||!L[m[1]])continue;const e=L[m[1]][+m[2]];if(!e)continue;if(m[1]==='an'){if(!e._nown)continue}else if(e._ow===MP.uid&&!(u<MP.uid))continue;e._rt=performance.now();
+      const[f,gt]=v.e[key];for(const q in f)if(typeof f[q]==='string'&&f[q][0]==='\u0001')try{f[q]=JSON.parse(f[q].slice(1))}catch(_){delete f[q]}if(!e.g){const{x,z,a,...rest}=f;if(e._tx==null||!isFinite(e._tx))e._tx=e.x;if(e._tz==null||!isFinite(e._tz))e._tz=e.z;if(x!=null&&isFinite(x)){e._tx=x;if(Math.abs(x-e.x)>3)e.x=x}if(z!=null&&isFinite(z)){e._tz=z;if(Math.abs(z-e.z)>3)e.z=z}if(a!=null)e._ta=a;if('carry' in f||'mood' in f||'kind' in f||'cargo' in f)e.lc=true;Object.assign(e,rest)}else Object.assign(e,f);e._vu=u;if(m[1]!=='an')e._ow=u;if(gt)e._gt=gt}}
   const k_=1-Math.exp(-12*dt);
-  for(const lk in L)for(const e of L[lk]){if(!e||e._ow===MP.uid)continue;if(!e.g){if(e._tx==null)continue;e.x+=(e._tx-e.x)*k_;e.z+=(e._tz-e.z)*k_;if(e._ta!=null)e.a+=angD(e._ta,e.a)*k_;e.phase=(e.phase||0)+dt*Math.min(e.spd||0,3)*14/(e.s||1);continue}if(!e._gt)continue;const g=e.g,G=e._gt;g.visible=!!G[6];
+  for(const lk in L)for(const e of L[lk]){if(!e||e._ow===MP.uid||(lk==='an'&&!e._nown))continue;if(!e.g){if(e._tx==null||e._tz==null||!isFinite(e._tx)||!isFinite(e._tz))continue;if(!isFinite(e.x)||!isFinite(e.z)){e.x=e._tx;e.z=e._tz}e.x+=(e._tx-e.x)*k_;e.z+=(e._tz-e.z)*k_;if(e._ta!=null)e.a+=angD(e._ta,e.a)*k_;e.phase=(e.phase||0)+dt*Math.min(e.spd||0,3)*14/(e.s||1);continue}if(!e._gt)continue;const g=e.g,G=e._gt;g.visible=!!G[6];
     g.position.x+=(G[0]-g.position.x)*k_;g.position.y+=(G[1]-g.position.y)*k_;g.position.z+=(G[2]-g.position.z)*k_;g.rotation.x+=(G[3]-g.rotation.x)*k_;g.rotation.y+=angD(G[4],g.rotation.y)*k_;g.rotation.z+=(G[5]-g.rotation.z)*k_}}
 function mpApplyWS(u,v){if(!mpCoop()||!v||!v.ws||v.w!==world||mpLeader()!==u||u===MP.uid)return;const ws=v.ws;
   if(world===3){const mine=ANTL.some(c=>c.st!=='off'&&c.st!=='fake');if(!ws.bz&&!mine){al.next=ws.an;al.bonus=!!ws.bo}}
   else if(world===4){if(rainS.st!==ws.st||Math.abs(rainS.t-ws.t)>1){rainS.st=ws.st;rainS.t=ws.t}rainS.dur=ws.du;rainS.next=ws.nx}}
-const APPVER='1.11.4',APPDATE='2026.12.21';
+const APPVER='1.12.1',APPDATE='2026.12.21';
 function mpSeeded(n,fn){const r0=Math.random;Math.random=mpRng(90210+n*7919);try{return fn()}finally{Math.random=r0}}
 function mpRng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function mpBegin(){const m=MP.meta;if(!MP.snap)MP.snap={flw:FLW,inv:INV.slice(),held:held&&held.t&&ITEM[held.t]?held.t:null,tp:thirdP};MP.started=true;MP.ended=false;MP.score=0;MP.tagEndSent=0;MP.loneSent=0;MP.loneT=0;MP.taken={};MP.claiming={};
+function mpBegin(){const m=MP.meta;if(!MP.snap)MP.snap={flw:FLW,inv:INV.slice(),held:held&&held.t&&ITEM[held.t]?held.t:null,tp:thirdP};MP.started=true;MP.ended=false;MP.score=0;MP.beginAt=performance.now();for(const u in MP.remote){const r_=MP.remote[u];r_.buf=[];r_.x=r_.z=null}MP.tagEndSent=0;MP.loneSent=0;MP.loneT=0;MP.taken={};MP.claiming={};
   $('mpRes').classList.remove('on');closeMenu();lobbyHide();$('lbMpP').hidden=true;me.started=true;intro.classList.add('hide');initAudio();setMuted(muted);$('end').className='ov';ended=false;fxClean();
   FLW=0;INV=[];hudFlw();setHeld(null);if(m.mode==='coop'){mpPickResetAll();MP.pkPend={};Promise.resolve(NET.get(MP.code+'/pk')).then(pk=>{if(MP&&pk)for(const k in pk)mpPickApply(k,pk[k])}).catch(()=>{});Promise.resolve(NET.get(MP.code+'/ls')).then(ls=>{if(MP&&ls)for(const k in ls)mpLooseAdd(k,ls[k])}).catch(()=>{})}mpSpd=1;mpCamK=1;mpHideMe=false;mpEyeY=0;meAnt.col=(MPCOL[mpCol]||MPCOL[0]).slice();meAnt.lc=true;MP.ee={};
   if(m.mode==='coop'){warpTo('1a');say(`<b>함께 모험</b> · 1챕터<br>친구들과 함께 돌아다녀요! 😊 버튼으로 인사해요.`,4)}
   else{warpTo('8a');for(const a of P8.comps){a.kind='par';a.job='comp'}const ids=Object.keys(MP.players).sort((a,b)=>MP.players[a].join-MP.players[b].join),i=Math.max(0,ids.indexOf(MP.uid)),n=ids.length;
     const isM=m.mode==='tag'&&m.mantis===MP.uid,an=i/n*Math.PI*2;if(isM){me.x=0;me.z=-34}else{me.x=Math.sin(an)*5;me.z=-12+Math.cos(an)*5}me.yaw=tYaw=isM?Math.PI:0;vx=vz=0;
     if(m.mode==='flower')mpFlowers();
-    if(m.mode==='tag'){mpTagArena();mpTagSaid=0;if(isM){mpSpd=1.22;mpCamK=1.9;mpHideMe=true;thirdP=true;mpEyeY=1.45}setTimeout(()=>{if(MP&&MP.started)say(isM?'🦗 <b>돌진</b> 버튼으로 빠르게 덮쳐요! 가시덤불 틈(빛나는 버섯)은 지나갈 수 없어요.':'🌿 <b>덤불</b>에 숨거나 🕳️ <b>개미굴 구멍</b>으로 다른 굴까지 도망쳐요! 빛나는 버섯 사이 틈은 개미만 지나가요.',6)},4200)}
+    if(m.mode==='tag'){mpTagArena();mpTagSaid=0;if(isM){mpSpd=1.22;mpCamK=1.9;mpHideMe=true;thirdP=true;mpEyeY=1.45;$('camT').textContent='3인칭'}setTimeout(()=>{if(MP&&MP.started)say(isM?'🦗 <b>돌진</b> 버튼으로 빠르게 덮쳐요! 가시덤불 틈(빛나는 버섯)은 지나갈 수 없어요.':'🌿 <b>덤불</b>에 숨거나 🕳️ <b>개미굴 구멍</b>으로 다른 굴까지 도망쳐요! 빛나는 버섯 사이 틈은 개미만 지나가요.',6)},4200)}
     ctrl=false;$('mpCd').classList.add('on')}
   $('mpHud').classList.add('on');$('emoBtn').classList.add('on');mpHudUI()}
 function mpEnd(){if(!MP||MP.ended)return;MP.ended=true;const m=MP.meta;ctrl=false;vx=vz=0;$('mpCd').classList.remove('on');
@@ -3150,7 +3152,7 @@ function mpFlowerTick(dt,T){if(!MPFL)return;const el=(mpNow()-MP.meta.t0)/1000;f
 function mpFlowerTaken(i,u){if(!MPFL||!MPFL.list[i])return;const f=MPFL.list[i];if(f.gone)return;f.gone=true;f.pop=.35}
 // ---------- 술래잡기 ----------
 let MPM=null;
-function mpCatchTry(){if(!ctrl||MP.ended)return;for(const u in MP.remote){const r=MP.remote[u],p=MP.players[u];if(!p||p.caught||u===MP.meta.mantis||r.x==null||r.h)continue;
+function mpCatchTry(){if(!ctrl||MP.ended)return;if(mpNow()<(MP.meta.t0||0)+3500)return;const now_=performance.now();for(const u in MP.remote){const r=MP.remote[u],p=MP.players[u];if(!p||p.caught||u===MP.meta.mantis||r.x==null||r.h)continue;{const B_=mpLast(u);if(!B_||B_.t<(MP.beginAt||0)+800||now_-B_.t>1500)continue}
   if(Math.hypot(r.x-me.x,r.z-me.z)<1.6&&!MP.claiming['c'+u]){MP.claiming['c'+u]=1;NET.claim(MP.code+'/caught/'+u,MP.uid).then(ok=>{if(!ok||!MP)return;NET.update(MP.code+'/players/'+u,{caught:true});NET.push(MP.code+'/ev',{u:MP.uid,k:'catch',v:u,t:mpNow()})})}}}
 function mpTagCheck(){if(!MP||!MP.meta||MP.meta.mode!=='tag'||MP.meta.state!=='play'||MP.meta.host!==MP.uid)return;const ants_=Object.entries(MP.players).filter(([u])=>u!==MP.meta.mantis);
   if(!MP.players[MP.meta.mantis]){if(!MP.tagEndSent){MP.tagEndSent=1;toast('🦗 사마귀가 나가서 개미 팀이 이겼어요!');NET.update(MP.code+'/meta',{win:'ants',state:'end'})}return}
@@ -3189,19 +3191,21 @@ function mpTagClean(){if(MPTA){scene.remove(MPTA.g);MPTA=null}mpTun=null;mpTunCD
 const inBush=(x,z)=>TAGB.some(([bx,bz])=>Math.hypot(x-bx,z-bz)<TAGBR);
 function segPush(x1,z1,x2,z2,r){const dx=x2-x1,dz=z2-z1,L2=dx*dx+dz*dz||1;let t=((me.x-x1)*dx+(me.z-z1)*dz)/L2;t=clamp(t,0,1);const px=x1+dx*t,pz=z1+dz*t,ox=me.x-px,oz=me.z-pz,d=Math.hypot(ox,oz);
   if(d<r){const nx=d>1e-4?ox/d:-dz/Math.sqrt(L2),nz=d>1e-4?oz/d:dx/Math.sqrt(L2);me.x=px+nx*r;me.z=pz+nz*r;const vn=vx*nx+vz*nz;if(vn<0){vx-=vn*nx;vz-=vn*nz}}}
+let mpTunMsgT=0;
 function mpTagTick(dt,T){const m=MP.meta,isM=m.mantis===MP.uid,dead=MP.players[MP.uid]&&MP.players[MP.uid].caught;
   // 가시덤불: 모두 막힘, 틈은 사마귀만 막힘
-  for(const s of TAGP.W)segPush(s[0],s[1],s[2],s[3],isM?1.15:.42);if(isM)for(const s of TAGP.D)segPush(s[0],s[1],s[2],s[3],1.15);
+  for(const s of TAGP.W)segPush(s[0],s[1],s[2],s[3],isM?.75:.42);if(isM)for(const s of TAGP.D)segPush(s[0],s[1],s[2],s[3],.9);
   if(MPTA)MPTA.rings.forEach((r,i)=>{r.material.opacity=isM?.25:.55+Math.sin(T*3+i)*.3});
   // 사마귀 돌진
-  mpDashCD-=dt;if(mpDashT>0){mpDashT-=dt;mpSpd=2.4}else mpSpd=isM?1.22:1;const db=$('dashBtn');db.classList.toggle('on',isM&&ctrl&&!MP.ended);if(isM){db.classList.toggle('cd',mpDashCD>0);$('dashT').textContent=mpDashCD>0?Math.ceil(mpDashCD)+'':'돌진'}
+  mpDashCD-=dt;if(mpDashT>0){mpDashT-=dt;mpSpd=2.9}else mpSpd=isM?1.22:1;const db=$('dashBtn');db.classList.toggle('on',isM&&ctrl&&!MP.ended);if(isM){db.classList.toggle('cd',mpDashCD>0);$('dashT').textContent=mpDashCD>0?Math.ceil(mpDashCD)+'':'돌진'}
   // 개미굴 터널 (개미만)
   mpTunCD-=dt;if(mpTun){mpTun.t+=dt;ctrl=false;vx=vz=0;if(mpTun.t>.7&&!mpTun.done){mpTun.done=1;const h=P8.hills[mpTun.to],dx=-h.x,dz=-20-h.z,l=Math.hypot(dx,dz)||1;me.x=h.x+dx/l*1.1;me.z=h.z+dz/l*1.1;me.yaw=tYaw=Math.atan2(-dx,-dz);meFace=me.yaw+Math.PI}
-    if(mpTun.t>1.2){mpTun=null;ctrl=true;mpTunCD=5;$('fade').classList.remove('on');if(mpTagSaid<3){mpTagSaid++;say('🕳️ 다른 개미굴로 빠져나왔어요!',2)}}}
+    if(mpTun.t>1.2){mpTun=null;ctrl=true;mpTunCD=20;$('fade').classList.remove('on');if(mpTagSaid<3){mpTagSaid++;say('🕳️ 다른 개미굴로 빠져나왔어요!',2)}}}
+  else if(!isM&&!dead&&ctrl&&mpTunCD>0&&!MP.ended&&P8.hills.some(h=>Math.hypot(me.x-h.x,me.z-h.z)<.9)){mpTunMsgT=(typeof mpTunMsgT==='number'?mpTunMsgT:0)-dt;if(mpTunMsgT<=0){mpTunMsgT=1.5;say('🕳️ 개미굴은 '+Math.ceil(mpTunCD)+'초 뒤에 다시 쓸 수 있어요',1.4)}}
   else if(!isM&&!dead&&ctrl&&mpTunCD<=0&&!MP.ended)P8.hills.forEach((h,i)=>{if(!mpTun&&Math.hypot(me.x-h.x,me.z-h.z)<.75){mpTun={t:0,to:TUNTO[i]};$('fade').classList.add('on');if(AC){const t=AC.currentTime;tone('sine',500,140,t,.08,.01,.35);burst(t,700,.8,.12,.3)}}});
   // 덤불 안 표시
   const hide=!isM&&!dead&&inBush(me.x,me.z);$('bushT').classList.toggle('on',hide&&!mpTun)}
-function mpDash(){if(!MP||MP.meta.mantis!==MP.uid||mpDashCD>0||!ctrl)return;mpDashT=.55;mpDashCD=6;if(AC)mantisCry(me.x,me.z,.6);shake=Math.max(shake,.05);vib(40);if(MPM)MPM.open=1}
+function mpDash(){if(!MP||MP.meta.mantis!==MP.uid||mpDashCD>0||!ctrl)return;mpDashT=1.3;mpDashCD=7;if(AC)mantisCry(me.x,me.z,.6);shake=Math.max(shake,.05);vib(40);if(MPM)MPM.open=1}
 // ---------- 함께 모험: 엔딩 스킵 투표 ----------
 function mpSkipNeed(){return Math.floor(Object.keys(MP.players).length/2)+1}
 const MPLONG=new Set(['paradise']);
@@ -3961,7 +3965,7 @@ const LINES={
 function roleOf(a){return a.kind==='sleep'?'sleep':a.kind==='guard'||a.guardIn?'guard':a.kind==='travel'?(zoneName==='개미광장'?'plaza':'travel'):a.role||'travel'}
 let lastLine='';
 const OUTR=new Set(['field','lush','rest','ladyant','explore','nbr']);
-let beeLock=0;function speak(a,key){if(a&&a.kind==='remote')return;if(performance.now()<beeLock)return;const nk=key;if(OUTR.has(key)&&Math.random()<(key==='explore'?.6:.42))key='tips';let L;for(let n=0;n<5;n++){L=pick(LINES[key]);if(L[0]!==lastLine)break}lastLine=L[0];say(`<b>${NAMES[nk]}:</b> ${L[0]}`,3);
+let beeLock=0;function speak(a,key){if(a&&a.kind==='remote')return;if(MP&&MP.meta&&MP.meta.mode!=='coop'&&(MP.started||world===8))return;if(performance.now()<beeLock)return;const nk=key;if(OUTR.has(key)&&Math.random()<(key==='explore'?.6:.42))key='tips';let L;for(let n=0;n<5;n++){L=pick(LINES[key]);if(L[0]!==lastLine)break}lastLine=L[0];say(`<b>${NAMES[nk]}:</b> ${L[0]}`,3);
   if(a.kind!=='sleep'){a.tmood=L[1];a.tm=3;a.faceT=2.5}a.talkCD=8;lineCD=2.5}
 const ENTER={'키 큰 풀숲 입구':'하늘이 보이지 않을 만큼 풀이 높다…<br>벌레 소리 하나 들리지 않는다.','갈림길':'앞이 빽빽한 풀로 꽉 막혀 있다…<br>낡은 <b>표지판</b>이 서 있다.','위험한 길 입구':'겉보기엔 별다를 것 없는 풀숲…<br>그런데 공기가 한층 더 <b>서늘</b>하다.','꽃밭 입구':'알록달록한 <b>꽃밭</b>이다… 마음이 편안해진다.','연못가 기슭':'끝이 보이지 않는 <b>연못</b>이다…','연못':'물에 들어가면… <b>쉬지 말고 달리자!</b>','모래언덕 입구':'끝없는 <b>모래언덕</b>이다… 여기엔 먹을 게 하나도 없다.','버섯 풀숲':'버섯 천지다! <b>독버섯</b>을 조심하자.','개미알방':'쉿… 아기들이 자고 있다.','여왕개미방':'여왕개미는 예민하다. <b>살금살금!</b>','깊은 풀숲':'어둑하다… <b>땅거미</b>를 조심하자.','메뚜기 풀숲':'<b>메뚜기</b>는 성질이 사납다. 조심!','무당벌레 풀숲':'무당벌레는 <b>진드기</b>를 싫어한다.'};
 
@@ -4092,13 +4096,14 @@ function loop_0(t){const rdt=(t-last)/1000||0,dt=Math.min(rdt,.05);last=t;const 
   joy.classList.toggle('run',run);$('gait').textContent=mag===0?'':run?'달리기':'살금살금';
   const txv=(-Math.sin(me.yaw)*fx+Math.cos(me.yaw)*sx)*maxS,tzv=(-Math.cos(me.yaw)*fx-Math.sin(me.yaw)*sx)*maxS,k=mag>0?5:7;
   vx=damp(vx,txv,k,dt);vz=damp(vz,tzv,k,dt);
-  let nx=me.x+vx*dt,nz=me.z+vz*dt;const noCol=rideT>=0||warT>=0;
+  let nx=me.x+vx*dt,nz=me.z+vz*dt;const noCol=rideT>=0||warT>=0;const mMove=!!(MP&&MP.started&&MP.meta&&MP.meta.mode==='tag'&&MP.meta.mantis===MP.uid),mpArena=!!(MP&&MP.started&&MP.meta&&MP.meta.mode!=='coop');
   if(!noCol){const d=sdf(nx,nz);if(d>-.28){const[gx,gz]=grad(nx,nz);nx-=gx*(d+.28);nz-=gz*(d+.28)}}
   if(world===1){const d=storageBlock(nx,nz);if(d<0){const e=.1,gx=storageBlock(nx+e,nz)-storageBlock(nx-e,nz),gz=storageBlock(nx,nz+e)-storageBlock(nx,nz-e),l=Math.hypot(gx,gz)||1;nx-=gx/l*d;nz-=gz/l*d}}
-  if(!noCol)for(const[ox,oz,r]of SOLA){const dx=nx-ox,dz=nz-oz,d=Math.hypot(dx,dz)||1e-3;if(d<r+.28){nx=ox+dx/d*(r+.28);nz=oz+dz/d*(r+.28)}}
+  if(!noCol)for(const[ox,oz,r]of SOLA){if(mMove&&r<1.2)continue;const dx=nx-ox,dz=nz-oz,d=Math.hypot(dx,dz)||1e-3;if(d<r+.28){nx=ox+dx/d*(r+.28);nz=oz+dz/d*(r+.28)}}
   let bumped=null;
-  for(const a of ants){if(noCol)break;if(a.under||a.kind==='dizzy'&&a.preStun==='guard')continue;const dx=nx-a.x,dz=nz-a.z,m=a.r+.28;if(Math.abs(dx)<m&&Math.abs(dz)<m){const d=Math.hypot(dx,dz)||1e-3;if(d<m){nx=a.x+dx/d*m;nz=a.z+dz/d*m;bumped=a}}}
-  const sp=Math.hypot(nx-me.x,nz-me.z)/(dt||1);me.x=nx;me.z=nz;
+  for(const a of ants){if(noCol||mMove)break;if(mpArena&&a.kind!=='remote')continue;if(!isFinite(a.x)||!isFinite(a.z)||a.under||a.kind==='dizzy'&&a.preStun==='guard')continue;const dx=nx-a.x,dz=nz-a.z,m=a.r+.28;if(Math.abs(dx)<m&&Math.abs(dz)<m){const d=Math.hypot(dx,dz)||1e-3;if(d<m){nx=a.x+dx/d*m;nz=a.z+dz/d*m;bumped=a}}}
+  if(!isFinite(nx)||!isFinite(nz)){nx=isFinite(me.x)?me.x:(me._gx||START.x);nz=isFinite(me.z)?me.z:(me._gz||START.z);vx=vz=0}
+  const sp=Math.hypot(nx-me.x,nz-me.z)/(dt||1);me.x=nx;me.z=nz;me._gx=nx;me._gz=nz;
   // 시선
   const py=me.yaw;me.yaw=damp(me.yaw,tYaw,12,dt);me.pitch=damp(me.pitch,tPitch,12,dt);const turn=(me.yaw-py)/(dt||1);
   // 걸음·소음
@@ -4155,14 +4160,17 @@ function loop_0(t){const rdt=(t-last)/1000||0,dt=Math.min(rdt,.05);last=t;const 
   // 카메라
   const bobY=Math.abs(Math.sin(phase))*.022*spN+Math.sin(T*1.6)*.003,bobX=Math.sin(phase)*.012*spN;
   roll=damp(roll,-turn*.03+Math.sin(phase)*.012*spN,8,dt);
-  cam.position.set(me.x+Math.cos(me.yaw)*bobX,base(me.x,me.z)+EYE+mpEyeY+bobY,me.z-Math.sin(me.yaw)*bobX);
+  cam.position.set(me.x+Math.cos(me.yaw)*bobX-(mpEyeY>0?Math.sin(me.yaw)*.7:0),base(me.x,me.z)+EYE+mpEyeY+bobY,me.z-Math.sin(me.yaw)*bobX-(mpEyeY>0?Math.cos(me.yaw)*.7:0));
   cam.rotation.set(me.pitch+Math.sin(phase*2)*.006*spN,me.yaw,roll,'YXZ');if(shake>0){cam.rotation.x+=(Math.random()-.5)*shake;cam.rotation.y+=(Math.random()-.5)*shake;cam.rotation.z+=(Math.random()-.5)*shake*.6;shake=Math.max(0,shake-dt*.14)}
   poisonCam(dt,T);ch3Cam(dt);ch4Cam(dt,T);ch5Cam(dt,T);warCam(dt,T);rebelCam();ch6Cam();ch7Cam();par8Cam();
   if(fallT>=0){fallT+=dt;const k=Math.min(1,fallT/.6),e=1-(1-k)**3;cam.position.y-=e*.3;cam.rotation.z+=e*1.25;cam.rotation.x+=e*.3}
   if(dragT>=0)cam.rotation.z+=Math.sin(dragT*7)*.06;
   const camLock=(world===7&&(mtSt==='cut'||mtSt==='hole'||mtSt==='catch'))||(world===6&&(bcT>=0||signT>=0))||(world===1&&rebelT>=3)||(world===5&&rideT>3.2&&!!rideW)||(world===2&&warT>=1.4&&!!WAR)||(world===8&&parT>=0);
-  if(tp&&!camLock){const bx=-Math.sin(me.yaw),bz=-Math.cos(me.yaw);let dd=1.8*mpCamK;for(;dd>.55;dd-=.08){if(sdf(me.x+bx*dd,me.z+bz*dd)<-.15)break}
-    const el=clamp(.45-me.pitch*.8,.05,1.1),gy=base(me.x,me.z);cam.position.set(me.x+bx*dd*Math.cos(el),gy+.36+mpEyeY*.75+Math.sin(el)*dd,me.z+bz*dd*Math.cos(el));cam.lookAt(me.x,gy+.38+(mpCamK-1)*.6+mpEyeY*.35,me.z)}
+  if(tp&&!camLock){const bx=-Math.sin(me.yaw),bz=-Math.cos(me.yaw);
+    if(mpEyeY>0){// 사마귀: 몸 뒤 높은 곳에서 내려다봄 (풀과 몸에 가리지 않게)
+      const el=clamp(.75-me.pitch*.6,.55,1.15),dd=5.2,gy=base(me.x,me.z);cam.position.set(me.x+bx*dd*Math.cos(el),gy+1.6+Math.sin(el)*dd,me.z+bz*dd*Math.cos(el));cam.lookAt(me.x-bx*1.2,gy+.9,me.z-bz*1.2)}
+    else{let dd=1.8*mpCamK;for(;dd>.55;dd-=.08){if(sdf(me.x+bx*dd,me.z+bz*dd)<-.15)break}
+    const el=clamp(.45-me.pitch*.8,.05,1.1),gy=base(me.x,me.z);cam.position.set(me.x+bx*dd*Math.cos(el),gy+.36+Math.sin(el)*dd,me.z+bz*dd*Math.cos(el));cam.lookAt(me.x,gy+.38+(mpCamK-1)*.6,me.z)}}
   plight.position.set(me.x-Math.sin(me.yaw)*.5,cam.position.y+.3,me.z-Math.cos(me.yaw)*.5);
   const sw=Math.sin(T*1.3)*2.5+Math.sin(phase)*4*spN+turn*6;
   antL.setAttribute('transform',`rotate(${sw+Math.sin(T*2.1)*1.5} 110 -10)`);antR.setAttribute('transform',`rotate(${-sw+Math.sin(T*1.7+1)*1.5} 290 -10)`);
